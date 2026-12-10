@@ -67,3 +67,29 @@ for e, name in enumerate(employees):
     print(f"{name}：{solver.value(workloads[e])} 班")
 
 print("最多与最少相差：", solver.value(most) - solver.value(least), "班")
+# 10. 将求解结果整理成排班记录，再独立检查。
+from validator import validate_schedule
+
+assignments = []
+for e, name in enumerate(employees):
+    for d, day in enumerate(days):
+        for s, shift in enumerate(shifts):
+            if solver.value(x[e, d, s]):
+                assignments.append((name, day, shift))
+
+errors = validate_schedule(
+    assignments=assignments,
+    employees=employees,
+    days=days,
+    shifts=shifts,
+    max_weekly_shifts=max_weekly_shifts,
+    unavailable={("小王", "周三")},
+)
+
+print("\n排班结果检查：")
+if errors:
+    for error in errors:
+        print("发现问题：", error)
+    raise SystemExit("检查未通过，请检查以上问题。")
+
+print("通过：每班人数、每天班次、每周上限和请假要求均满足。")

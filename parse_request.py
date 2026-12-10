@@ -5,11 +5,14 @@ from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI, APIStatusError, APIConnectionError
 
+from scheduler import validate_config
+
 ROOT = Path(__file__).resolve().parent
 
 
 def build_config(base, data):
     # JSON 格式正确后，还要检查字段、类型和取值。
+    validate_config(base)
     fields = {"error", "max_weekly_shifts", "unavailable"}
     if not isinstance(data, dict) or set(data) != fields:
         raise ValueError("模型返回的字段不符合要求。")
@@ -35,21 +38,19 @@ def build_config(base, data):
     return config
 
 
-def main():
+def parse_requirements(request, base):
+    """解析一份新需求并返回配置；不覆盖文件，供命令行和网页复用。"""
+    validate_config(base)
+    request = request.strip()
+    if not request:
+        raise ValueError("需求不能为空。")
     load_dotenv(ROOT / ".env", encoding="utf-8-sig")
     api_key = os.getenv("DEEPSEEK_API_KEY")
     if not api_key:
         raise ValueError("没有读到密钥，请检查 .env 文件。")
 
-    base = json.loads((ROOT / "schedule_config.json").read_text(encoding="utf-8-sig"))
     defaults = base.copy()
     defaults["unavailable"] = []
-
-    print("当前支持：全天请假、统一的每周班次上限。")
-    print("每次输入是一份新需求；旧请假不继承，未提周上限则沿用配置值。")
-    request = input("请输入中文需求：").strip()
-    if not request:
-        raise ValueError("需求不能为空。")
 
     prompt = """你是排班需求解析器，只输出 JSON。
 员工、日期、班次固定，见下方默认配置。
@@ -74,7 +75,6 @@ def main():
         timeout=30.0,
         max_retries=0,
     )
-    print("正在解析需求……")
     response = client.chat.completions.create(
         model="deepseek-flash",
         messages=[
@@ -92,7 +92,16 @@ def main():
     if not content or not content.strip():
         raise ValueError("模型返回了空内容。")
 
-    config = build_config(base, json.loads(content))
+    return build_config(base, json.loads(content))
+
+
+def main():
+    base = json.loads((ROOT / "schedule_config.json").read_text(encoding="utf-8-sig"))
+    print("当前支持：全天请假、统一的每周班次上限。")
+    print("每次输入是一份新需求；旧请假不继承，未提周上限则沿用配置值。")
+    request = input("请输入中文需求：")
+    print("正在解析需求……")
+    config = parse_requirements(request, base)
     output = ROOT / "parsed_config.json"
     output.write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n解析结果：")
@@ -107,5 +116,5 @@ if __name__ == "__main__":
         raise SystemExit(f"调用失败，HTTP 状态码：{error.status_code}")
     except APIConnectionError:
         raise SystemExit("连接失败或超时，请检查网络后重试。")
-    except ValueError as error:
+    except (ValueError, OSError) as error:
         raise SystemExit(str(error))

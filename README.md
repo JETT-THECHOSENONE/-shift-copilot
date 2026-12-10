@@ -55,7 +55,7 @@
 
 ```powershell
 .\.venv\Scripts\python.exe test_validator.py
-.\.venv\Scripts\python.exe -m unittest -v test_workflow test_reschedule
+.\.venv\Scripts\python.exe -m unittest -v test_workflow test_reschedule test_benchmark
 ```
 
 网页测试使用模拟模型回复，不访问模型 API。覆盖核对后求解、输入变更清除旧结果、
@@ -83,10 +83,34 @@
 切换员工或日期会清除重排预览；修改原始需求或重新生成原排班也会清除预览。
 重排使用本地求解器，不额外调用模型。代码入口为 `solve_schedule(config, previous_assignments=...)`。
 
+## 小型重排对比实验
+
+```powershell
+.\.venv\Scripts\python.exe benchmark_reschedule.py
+```
+
+默认读取 `schedule_config.json`，先用固定种子生成同一份原排班，再从实际已安排的
+班次中抽取 10 个不同的单人全天请假场景。比较直接重排（只优化均衡）和最小改动重排。
+实验固定单线程和求解器种子，两种方法交替运行，并重新检查所有新排班的约束和指标。
+失败记录保留；汇总均值只使用双方都得到可用方案的配对场景。
+
+结果保存到 `benchmark_results`：
+
+- [summary.md](benchmark_results/summary.md)：汇总表、实验设置和解释范围。
+- `results.csv`：每个场景、每种方法的指标和状态。
+- `details.json`：原配置、原排班、新条件、完整新排班、版本和源文件指纹。
+
+可用 `--cases 5 --seed 7` 调整场景数和种子，也可用 `--config parsed_config.json`
+选择其他配置。重复运行会更新结果文件。相同版本、种子和条件下可核对场景及质量指标，
+耗时仍会随机器负载变化。这个实验不调用模型 API，也不评估中文解析准确率。
+
+当前是同一小型原排班上的合成场景演示。直接重排未对同等均衡方案进一步最小化改动，
+因此数据不能作为通用性能优势或新算法创新性的证明；还需要更多基础排班、规模和更强基线的验证。
+
 ## 后续计划
 - [x] 实现基础排班模型
 - [x] 实现排班结果检查
 - [x] 接入自然语言需求解析
 - [x] 制作交互界面
 - [x] 实现临时请假后的最小改动重排
-- [ ] 完成实验与项目演示
+- [ ] 完成实验与项目演示（已完成 10 个合成场景的初步对比，待扩大验证）

@@ -32,7 +32,7 @@ def validate_config(config):
             raise ValueError("请假记录中的员工或日期不存在。")
 
 
-def solve_schedule(config, previous_assignments=None):
+def solve_schedule(config, previous_assignments=None, *, random_seed=None):
     """生成排班；提供原排班时，先最小化改动，再均衡总班次数。"""
     validate_config(config)
     employees, days, shifts = config["employees"], config["days"], config["shifts"]
@@ -99,6 +99,11 @@ def solve_schedule(config, previous_assignments=None):
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = 10
+    if random_seed is not None:
+        if type(random_seed) is not int or not 0 <= random_seed < 2**31:
+            raise ValueError("实验随机种子必须是 0 到 2147483647 之间的整数。")
+        solver.parameters.random_seed = random_seed
+        solver.parameters.num_search_workers = 1
     status = solver.solve(model)
     if status == cp_model.INFEASIBLE:
         raise ValueError("这些条件无法同时满足，没有可行排班。请调整请假或班次上限。")

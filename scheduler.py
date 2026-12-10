@@ -1,10 +1,14 @@
+import argparse
 import json
 from pathlib import Path
 
 from ortools.sat.python import cp_model
 
-# 1. 从与程序同目录的配置文件中读取排班条件。
-config_path = Path(__file__).with_name("schedule_config.json")
+# 1. 支持指定配置文件；不指定时使用原来的默认配置。
+parser = argparse.ArgumentParser(description="根据配置文件生成员工排班")
+parser.add_argument("config", nargs="?", default="schedule_config.json", help="配置文件路径")
+args = parser.parse_args()
+config_path = Path(__file__).resolve().parent / args.config
 with config_path.open(encoding="utf-8-sig") as file:
     config = json.load(file)
 
@@ -28,6 +32,9 @@ for name, day in unavailable:
     if name not in employees or day not in days:
         raise ValueError(f"请假记录中的员工或日期不存在：{name}，{day}")
 
+print("读取配置：", config_path.name)
+print("每人每周最多：", max_weekly_shifts, "班")
+
 # 2. 建立模型：x[e, d, s] 为 1，表示员工 e 在第 d 天上 s 班。
 model = cp_model.CpModel()
 x = {}
@@ -46,14 +53,13 @@ for e in range(len(employees)):
     for d in range(len(days)):
         model.add_at_most_one(x[e, d, s] for s in range(len(shifts)))
 
-# 5. 统计每人的周班次数，并限制每周最多上 5 个班次。
+# 5. 统计每人的周班次数，并按配置限制每周班次上限。
 workloads = []
 for e in range(len(employees)):
     count = model.new_int_var(0, max_weekly_shifts, f"count_{e}")
     model.add(count == sum(x[e, d, s] for d in range(len(days)) for s in range(len(shifts))))
     workloads.append(count)
 
-# 6. 小王（编号 0）周三（编号 2）请假，两个班次都不能安排。
 # 6. 按配置中的请假记录，禁止安排对应员工当天的所有班次。
 for name, day in unavailable:
     e = employees.index(name)

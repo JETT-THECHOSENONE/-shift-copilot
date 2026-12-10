@@ -1,10 +1,32 @@
+import json
+from pathlib import Path
+
 from ortools.sat.python import cp_model
 
-# 1. 基础数据：日期从 0 开始编号，所以周三对应 2。
-employees = ["小王", "小李", "小张", "小刘", "小陈", "小赵"]
-days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
-shifts = ["早班", "晚班"]
-max_weekly_shifts = 5
+# 1. 从与程序同目录的配置文件中读取排班条件。
+config_path = Path(__file__).with_name("schedule_config.json")
+with config_path.open(encoding="utf-8-sig") as file:
+    config = json.load(file)
+
+employees = config["employees"]
+days = config["days"]
+shifts = config["shifts"]
+max_weekly_shifts = config["max_weekly_shifts"]
+unavailable = {
+    (item["employee"], item["day"])
+    for item in config["unavailable"]
+}
+
+for values in (employees, days, shifts):
+    if not values or len(values) != len(set(values)):
+        raise ValueError("员工、日期和班次列表不能为空，且各自不能有重复项。")
+
+if type(max_weekly_shifts) is not int or max_weekly_shifts < 0:
+    raise ValueError("每周班次上限必须是非负整数。")
+
+for name, day in unavailable:
+    if name not in employees or day not in days:
+        raise ValueError(f"请假记录中的员工或日期不存在：{name}，{day}")
 
 # 2. 建立模型：x[e, d, s] 为 1，表示员工 e 在第 d 天上 s 班。
 model = cp_model.CpModel()
@@ -32,8 +54,12 @@ for e in range(len(employees)):
     workloads.append(count)
 
 # 6. 小王（编号 0）周三（编号 2）请假，两个班次都不能安排。
-for s in range(len(shifts)):
-    model.add(x[0, 2, s] == 0)
+# 6. 按配置中的请假记录，禁止安排对应员工当天的所有班次。
+for name, day in unavailable:
+    e = employees.index(name)
+    d = days.index(day)
+    for s in range(len(shifts)):
+        model.add(x[e, d, s] == 0)
 
 # 7. 公平目标：尽量缩小最多与最少周班次数的差距。
 most = model.new_int_var(0, max_weekly_shifts, "most")
@@ -54,13 +80,13 @@ if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
     raise SystemExit("本次没有获得可用方案，请检查求解状态。")
 
 # 9. 输出排班表和每人的周班次数。
-print("\n日期 | 早班 | 晚班")
+print("\n日期 | " + " | ".join(shifts))
 for d in range(len(days)):
     assigned = []
     for s in range(len(shifts)):
         name = next(employees[e] for e in range(len(employees)) if solver.value(x[e, d, s]))
         assigned.append(name)
-    print(f"{days[d]} | {assigned[0]} | {assigned[1]}")
+    print(f"{days[d]} | " + " | ".join(assigned))
 
 print("\n每人周班次数：")
 for e, name in enumerate(employees):
@@ -83,7 +109,7 @@ errors = validate_schedule(
     days=days,
     shifts=shifts,
     max_weekly_shifts=max_weekly_shifts,
-    unavailable={("小王", "周三")},
+        unavailable=unavailable,
 )
 
 print("\n排班结果检查：")

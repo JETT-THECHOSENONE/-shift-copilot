@@ -1,3 +1,4 @@
+import copy
 import csv
 import io
 import json
@@ -10,10 +11,31 @@ from parse_request import parse_requirements
 from scheduler import solve_schedule, validate_config
 
 
+def reset_reschedule():
+    st.session_state.pop("rescheduled", None)
+
+
 def reset_review():
     st.session_state.pop("parsed", None)
     st.session_state.pop("result", None)
     st.session_state["confirmed"] = False
+    reset_reschedule()
+
+
+def schedule_rows(config, result):
+    lookup = {(day, shift): name for name, day, shift in result["assignments"]}
+    return [
+        {"日期": day, **{shift: lookup[day, shift] for shift in config["shifts"]}}
+        for day in config["days"]
+    ]
+
+
+def schedule_csv(rows, shifts):
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=["日期", *shifts])
+    writer.writeheader()
+    writer.writerows(rows)
+    return buffer.getvalue().encode("utf-8-sig")
 
 
 st.set_page_config(page_title="Shift Copilot · 智能排班助手", page_icon="📅", layout="wide")
@@ -83,8 +105,10 @@ else:
 confirmed = st.checkbox("我已核对以上条件，确认与需求一致", key="confirmed")
 if not confirmed:
     st.session_state.pop("result", None)
+    reset_reschedule()
 if st.button("生成排班", type="primary", key="solve", disabled=not confirmed):
     st.session_state.pop("result", None)
+    reset_reschedule()
     try:
         with st.spinner("正在安排班次并检查结果……"):
             st.session_state["result"] = solve_schedule(config)
@@ -102,19 +126,11 @@ if result is not None:
     columns[2].metric("方案状态", "已证明最优" if result["status"] == "OPTIMAL" else "可行方案")
     st.caption("这里的均衡目标，是缩小每人总班次数的最大差距。")
 
-    lookup = {(day, shift): name for name, day, shift in result["assignments"]}
-    rows = [
-        {"日期": day, **{shift: lookup[day, shift] for shift in config["shifts"]}}
-        for day in config["days"]
-    ]
+    rows = schedule_rows(config, result)
     st.dataframe(rows, hide_index=True, width="stretch")
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=["日期", *config["shifts"]])
-    writer.writeheader()
-    writer.writerows(rows)
     st.download_button(
         "下载排班表（CSV）",
-        data=buffer.getvalue().encode("utf-8-sig"),
+        data=schedule_csv(rows, config["shifts"]),
         file_name="schedule.csv",
         mime="text/csv",
     )
@@ -124,3 +140,60 @@ if result is not None:
         hide_index=True,
         width="stretch",
     )
+
+    st.divider()
+    st.subheader("临时请假重排")
+    st.caption("以本页上方的原排班为基准，保留原有条件，每次只新增当前选择的这一条全天请假。")
+    st.caption("优先减少换人的班次数，再在相同改动数量下均衡工作量。此操作在本地计算。")
+    columns = st.columns(2)
+    with columns[0]:
+        leave_employee = st.selectbox(
+            "临时请假员工", config["employees"], key="leave_employee", on_change=reset_reschedule
+        )
+    with columns[1]:
+        leave_day = st.selectbox(
+            "请假日期", config["days"], key="leave_day", on_change=reset_reschedule
+        )
+    if st.button("按此请假重排", key="reschedule", type="primary"):
+        reset_reschedule()
+        leave = {"employee": leave_employee, "day": leave_day}
+        if leave in config["unavailable"]:
+            st.info("这条请假已包含在原条件中，无需再次添加。")
+        else:
+            updated_config = copy.deepcopy(config)
+            updated_config["unavailable"].append(leave)
+            try:
+                with st.spinner("正在尽量保留原安排并检查新排班……"):
+                    updated = solve_schedule(updated_config, previous_assignments=result["assignments"])
+                st.session_state["rescheduled"] = {"config": updated_config, "result": updated}
+            except (ValueError, RuntimeError) as error:
+                st.error(str(error))
+
+    preview = st.session_state.get("rescheduled")
+    if preview is not None:
+        updated_config, updated = preview["config"], preview["result"]
+        st.subheader("重排预览")
+        st.success(f"已满足{leave_employee}在{leave_day}全天请假的新要求，排班约束检查通过。")
+        columns = st.columns(3)
+        columns[0].metric("改动班次数", updated["change_count"])
+        columns[1].metric("最多与最少相差", f"{updated['spread']} 班")
+        columns[2].metric("重排状态", "最优已证明" if updated["status"] == "OPTIMAL" else "可行方案")
+        st.caption("这里的最优是先最少改动，再均衡班次数；均衡程度可能与原排班不同。")
+        if updated["changes"]:
+            st.write("相对原排班的改动明细")
+            st.dataframe(
+                [{"日期": item["day"], "班次": item["shift"], "原员工": item["before"], "新员工": item["after"]} for item in updated["changes"]],
+                hide_index=True,
+                width="stretch",
+            )
+        else:
+            st.info("该员工当天原本没有班次，无需修改原排班。")
+        updated_rows = schedule_rows(updated_config, updated)
+        st.write("新排班表")
+        st.dataframe(updated_rows, hide_index=True, width="stretch")
+        st.download_button(
+            "下载重排表（CSV）",
+            data=schedule_csv(updated_rows, updated_config["shifts"]),
+            file_name="rescheduled_schedule.csv",
+            mime="text/csv",
+        )

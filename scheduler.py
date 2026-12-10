@@ -32,14 +32,29 @@ def validate_config(config):
             raise ValueError("请假记录中的员工或日期不存在。")
 
 
-def solve_schedule(config):
-    """求解并检查排班，供命令行和网页共同调用。"""
+def solve_schedule(config, previous_assignments=None):
+    """生成排班；提供原排班时，先最小化改动，再均衡总班次数。"""
     validate_config(config)
     employees, days, shifts = config["employees"], config["days"], config["shifts"]
     weekly_limit = config["max_weekly_shifts"]
     unavailable = {(item["employee"], item["day"]) for item in config["unavailable"]}
     # 每人每天至多一班，实际班次数也不会超过排班天数。
     upper = min(weekly_limit, len(days))
+
+    previous_lookup = None
+    if previous_assignments is not None:
+        if not isinstance(previous_assignments, list) or any(
+            not isinstance(item, (list, tuple)) or len(item) != 3
+            for item in previous_assignments
+        ):
+            raise ValueError("原排班必须是由员工、日期、班次三项组成的记录列表。")
+        # 原排班可能违反新增请假，因此这里只检查其结构和每天至多一班。
+        reference_errors = validate_schedule(
+            previous_assignments, employees, days, shifts, len(days), set()
+        )
+        if reference_errors:
+            raise ValueError("原排班无法用作重排参考：" + "；".join(reference_errors))
+        previous_lookup = {(day, shift): name for name, day, shift in previous_assignments}
 
     model = cp_model.CpModel()
     x = {}
@@ -71,7 +86,16 @@ def solve_schedule(config):
     least = model.new_int_var(0, upper, "least")
     model.add_max_equality(most, workloads)
     model.add_min_equality(least, workloads)
-    model.minimize(most - least)
+    if previous_lookup is None:
+        model.minimize(most - least)
+    else:
+        change_count = model.new_int_var(0, len(days) * len(shifts), "change_count")
+        model.add(change_count == sum(
+            1 - x[employees.index(name), days.index(day), shifts.index(shift)]
+            for (day, shift), name in previous_lookup.items()
+        ))
+        # 差距最多为排班天数；这个权重保证先最少改动，再最小差距。
+        model.minimize((len(days) + 1) * change_count + most - least)
 
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = 10
@@ -91,11 +115,22 @@ def solve_schedule(config):
     errors = validate_schedule(assignments, employees, days, shifts, weekly_limit, unavailable)
     if errors:
         raise RuntimeError("排班结果检查未通过：" + "；".join(errors))
+
+    changes = []
+    if previous_lookup is not None:
+        current_lookup = {(day, shift): name for name, day, shift in assignments}
+        for day in days:
+            for shift in shifts:
+                before, after = previous_lookup[day, shift], current_lookup[day, shift]
+                if before != after:
+                    changes.append({"day": day, "shift": shift, "before": before, "after": after})
     return {
         "status": solver.status_name(status),
         "assignments": assignments,
         "workloads": {name: solver.value(workloads[e]) for e, name in enumerate(employees)},
         "spread": solver.value(most) - solver.value(least),
+        "change_count": len(changes) if previous_lookup is not None else None,
+        "changes": changes,
     }
 
 

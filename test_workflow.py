@@ -127,6 +127,80 @@ class WebTests(unittest.TestCase):
             self.assertIn("没有可行排班", app.error[0].value)
             self.assertEqual(len(app.exception), 0)
 
+    def generate_original(self):
+        app = self.app()
+        app.button(key="parse").click().run()
+        app.checkbox(key="confirmed").check().run()
+        app.button(key="solve").click().run()
+        return app
+
+    def add_leave_for_assigned_employee(self, app):
+        config = app.session_state["parsed"]
+        day, shift = config["days"][0], config["shifts"][0]
+        employee = next(name for name, d, s in app.session_state["result"]["assignments"] if d == day and s == shift)
+        app.selectbox(key="leave_employee").select(employee).run()
+        app.selectbox(key="leave_day").select(day).run()
+        app.button(key="reschedule").click().run()
+        return employee, day
+
+    def test_reschedule_preserves_original_and_needs_no_extra_api(self):
+        with patch("parse_request.parse_requirements", return_value=base_config()) as parse:
+            app = self.generate_original()
+            original = copy.deepcopy(app.session_state["result"])
+            original_config = copy.deepcopy(app.session_state["parsed"])
+            employee, day = self.add_leave_for_assigned_employee(app)
+            preview = app.session_state["rescheduled"]
+            self.assertEqual(app.session_state["result"], original)
+            self.assertEqual(app.session_state["parsed"], original_config)
+            self.assertEqual(preview["config"]["unavailable"], original_config["unavailable"] + [{"employee": employee, "day": day}])
+            self.assertEqual(preview["result"]["change_count"], 1)
+            self.assertFalse(any(name == employee and d == day for name, d, s in preview["result"]["assignments"]))
+            self.assertEqual(len(app.exception), 0)
+            parse.assert_called_once()
+
+    def test_selection_and_request_changes_invalidate_preview(self):
+        with patch("parse_request.parse_requirements", return_value=base_config()) as parse:
+            app = self.generate_original()
+            self.add_leave_for_assigned_employee(app)
+            self.assertIn("rescheduled", app.session_state)
+            original = copy.deepcopy(app.session_state["result"])
+            app.selectbox(key="leave_day").select("周二").run()
+            self.assertNotIn("rescheduled", app.session_state)
+            self.assertEqual(app.session_state["result"], original)
+            app.button(key="reschedule").click().run()
+            self.assertIn("rescheduled", app.session_state)
+            app.text_area(key="request_text").set_value("小张周五请假。").run()
+            for key in ("parsed", "result", "rescheduled"):
+                self.assertNotIn(key, app.session_state)
+            self.assertEqual(len(app.exception), 0)
+            parse.assert_called_once()
+
+    def test_failed_reschedule_keeps_original_without_stale_preview(self):
+        config = base_config()
+        config["unavailable"] = [{"employee": name, "day": "周一"} for name in config["employees"][2:]]
+        with patch("parse_request.parse_requirements", return_value=config) as parse:
+            app = self.generate_original()
+            original = copy.deepcopy(app.session_state["result"])
+            app.selectbox(key="leave_employee").select("小王").run()
+            app.selectbox(key="leave_day").select("周一").run()
+            app.button(key="reschedule").click().run()
+            self.assertNotIn("rescheduled", app.session_state)
+            self.assertEqual(app.session_state["result"], original)
+            self.assertIn("没有可行排班", app.error[0].value)
+            self.assertEqual(len(app.exception), 0)
+            parse.assert_called_once()
+
+    def test_regenerating_original_removes_reschedule_preview(self):
+        with patch("parse_request.parse_requirements", return_value=base_config()) as parse:
+            app = self.generate_original()
+            self.add_leave_for_assigned_employee(app)
+            self.assertIn("rescheduled", app.session_state)
+            app.button(key="solve").click().run()
+            self.assertNotIn("rescheduled", app.session_state)
+            self.assertIn("result", app.session_state)
+            self.assertEqual(len(app.exception), 0)
+            parse.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,2 @@
+﻿id,category,expected,outcome,correct,elapsed_ms,prompt_tokens,completion_tokens,error
+S01,supported,accept,api_error,False,1253.0547000933439,,,HTTP 状态码：503

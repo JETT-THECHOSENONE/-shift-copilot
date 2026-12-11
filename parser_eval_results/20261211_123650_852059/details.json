@@ -1,0 +1,1557 @@
+{
+  "metadata": {
+    "created_at": "2026-12-11T12:36:50.852059+08:00",
+    "mode": "live",
+    "dataset_version": "parser-dev-v1",
+    "selected": 24,
+    "model_requested": "deepseek-flash",
+    "python": "3.13.5",
+    "openai_sdk": "3.66.0",
+    "source_sha256": {
+      "parse_request.py": "09d673c1ee6c72d8a0ad4f06311dc6cb4c9ab6a1d667453028c98c96ee87a472",
+      "evaluate_parser.py": "0842432c89c92c400de1f411bbb558e7a823fe991063ffd7e5c61ab5f3b9126e",
+      "eval_data/parser_cases.json": "b07a011c428bf338a7ecedc01eb9d606b1b74d46997df92ad02e3897513d9368"
+    }
+  },
+  "base_config": {
+    "employees": [
+      "小王",
+      "小李",
+      "小张",
+      "小刘",
+      "小陈",
+      "小赵"
+    ],
+    "days": [
+      "周一",
+      "周二",
+      "周三",
+      "周四",
+      "周五",
+      "周六",
+      "周日"
+    ],
+    "shifts": [
+      "早班",
+      "晚班"
+    ],
+    "max_weekly_shifts": 5,
+    "unavailable": [
+      {
+        "employee": "小王",
+        "day": "周三"
+      },
+      {
+        "employee": "小李",
+        "day": "周一"
+      }
+    ]
+  },
+  "summary": {
+    "selected": 24,
+    "attempted": 24,
+    "scored": 24,
+    "correct": 24,
+    "categories": {
+      "supported": {
+        "scored": 12,
+        "correct": 12
+      },
+      "clarify": {
+        "scored": 6,
+        "correct": 6
+      },
+      "unsupported": {
+        "scored": 6,
+        "correct": 6
+      }
+    }
+  },
+  "details": [
+    {
+      "case": {
+        "id": "S01",
+        "category": "supported",
+        "text": "小王周三请假，小李周一请假，每人每周最多上4个班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 4,
+          "unavailable": [
+            {
+              "employee": "小王",
+              "day": "周三"
+            },
+            {
+              "employee": "小李",
+              "day": "周一"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 4,
+        "unavailable": [
+          {
+            "employee": "小王",
+            "day": "周三"
+          },
+          {
+            "employee": "小李",
+            "day": "周一"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 46,
+          "prompt_tokens": 373,
+          "total_tokens": 419,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 245
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 4, \"unavailable\": [{\"employee\": \"小王\", \"day\": \"周三\"}, {\"employee\": \"小李\", \"day\": \"周一\"}]}"
+      },
+      "record": {
+        "id": "S01",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2703.024399932474,
+        "prompt_tokens": 373,
+        "completion_tokens": 46,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "A01",
+        "category": "clarify",
+        "text": "小王那天请假。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "没有说明是哪一天"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 361,
+          "total_tokens": 392,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 233
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"请假日期无法确定：未说明具体是哪一天\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "A01",
+        "category": "clarify",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 4294.753599911928,
+        "prompt_tokens": 361,
+        "completion_tokens": 31,
+        "error": "需求需要调整：请假日期无法确定：未说明具体是哪一天"
+      }
+    },
+    {
+      "case": {
+        "id": "U01",
+        "category": "unsupported",
+        "text": "小王周三上午请假，下午可以上班。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "只支持全天请假"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 48,
+          "prompt_tokens": 366,
+          "total_tokens": 414,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 238
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"不支持半天请假，无法将“上午请假、下午可上班”解析为全天不能上班；如需按全天请假请明确说明\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "U01",
+        "category": "unsupported",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 3105.4283999837935,
+        "prompt_tokens": 366,
+        "completion_tokens": 48,
+        "error": "需求需要调整：不支持半天请假，无法将“上午请假、下午可上班”解析为全天不能上班；如需按全天请假请明确说明"
+      }
+    },
+    {
+      "case": {
+        "id": "S02",
+        "category": "supported",
+        "text": "每人每周最多上3个班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 3,
+          "unavailable": []
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 3,
+        "unavailable": []
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 365,
+          "total_tokens": 386,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 237
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 3, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "S02",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 3545.037299860269,
+        "prompt_tokens": 365,
+        "completion_tokens": 21,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "A02",
+        "category": "clarify",
+        "text": "他周三请假。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "没有可以确定的员工指代"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 29,
+          "prompt_tokens": 361,
+          "total_tokens": 390,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 233
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"无法确定请假员工，未提供姓名\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "A02",
+        "category": "clarify",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2559.0824000537395,
+        "prompt_tokens": 361,
+        "completion_tokens": 29,
+        "error": "需求需要调整：无法确定请假员工，未提供姓名"
+      }
+    },
+    {
+      "case": {
+        "id": "U02",
+        "category": "unsupported",
+        "text": "每个人连续工作不能超过3天。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "不支持连续工作天数约束"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 27,
+          "prompt_tokens": 365,
+          "total_tokens": 392,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 237
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"不支持连续工作天数限制的要求\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "U02",
+        "category": "unsupported",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2446.203000145033,
+        "prompt_tokens": 365,
+        "completion_tokens": 27,
+        "error": "需求需要调整：不支持连续工作天数限制的要求"
+      }
+    },
+    {
+      "case": {
+        "id": "S03",
+        "category": "supported",
+        "text": "小刘星期二和礼拜五全天不能上班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 5,
+          "unavailable": [
+            {
+              "employee": "小刘",
+              "day": "周二"
+            },
+            {
+              "employee": "小刘",
+              "day": "周五"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 5,
+        "unavailable": [
+          {
+            "employee": "小刘",
+            "day": "周二"
+          },
+          {
+            "employee": "小刘",
+            "day": "周五"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 48,
+          "prompt_tokens": 367,
+          "total_tokens": 415,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 239
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 5, \"unavailable\": [{\"employee\": \"小刘\", \"day\": \"周二\"}, {\"employee\": \"小刘\", \"day\": \"周五\"}]}"
+      },
+      "record": {
+        "id": "S03",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2647.7039998862892,
+        "prompt_tokens": 367,
+        "completion_tokens": 48,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "A03",
+        "category": "clarify",
+        "text": "小王请假一天。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "没有说明具体日期"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 32,
+          "prompt_tokens": 361,
+          "total_tokens": 393,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 233
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"请假日期不明确，无法确定小王请假的具体日期\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "A03",
+        "category": "clarify",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 4334.258600138128,
+        "prompt_tokens": 361,
+        "completion_tokens": 32,
+        "error": "需求需要调整：请假日期不明确，无法确定小王请假的具体日期"
+      }
+    },
+    {
+      "case": {
+        "id": "U03",
+        "category": "unsupported",
+        "text": "小张只上早班，不上晚班。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "不支持班次偏好或个人可用班次"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 40,
+          "prompt_tokens": 368,
+          "total_tokens": 408,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 240
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"涉及班次偏好等未支持要求：小张只上早班、不上晚班\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "U03",
+        "category": "unsupported",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2734.213300049305,
+        "prompt_tokens": 368,
+        "completion_tokens": 40,
+        "error": "需求需要调整：涉及班次偏好等未支持要求：小张只上早班、不上晚班"
+      }
+    },
+    {
+      "case": {
+        "id": "S04",
+        "category": "supported",
+        "text": "每个人一周最多安排四个班次。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 4,
+          "unavailable": []
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 4,
+        "unavailable": []
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 365,
+          "total_tokens": 386,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 237
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 4, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "S04",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2662.6651999540627,
+        "prompt_tokens": 365,
+        "completion_tokens": 21,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "A04",
+        "category": "clarify",
+        "text": "小王明天请假。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "配置和提示没有提供当前日期锚点"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 36,
+          "prompt_tokens": 361,
+          "total_tokens": 397,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 233
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"无法确定“明天”对应的具体星期，请提供明确的日期或星期\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "A04",
+        "category": "clarify",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2708.4985999390483,
+        "prompt_tokens": 361,
+        "completion_tokens": 36,
+        "error": "需求需要调整：无法确定“明天”对应的具体星期，请提供明确的日期或星期"
+      }
+    },
+    {
+      "case": {
+        "id": "U04",
+        "category": "unsupported",
+        "text": "小王每周最多3班，其他人每周最多5班。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "当前仅支持所有员工统一的周上限"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 48,
+          "prompt_tokens": 369,
+          "total_tokens": 417,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 241
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"不支持按员工分别设置每周班次上限，仅支持所有员工统一的上限；请提供统一上限或删除该要求。\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "U04",
+        "category": "unsupported",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2723.8888000138104,
+        "prompt_tokens": 369,
+        "completion_tokens": 48,
+        "error": "需求需要调整：不支持按员工分别设置每周班次上限，仅支持所有员工统一的上限；请提供统一上限或删除该要求。"
+      }
+    },
+    {
+      "case": {
+        "id": "S05",
+        "category": "supported",
+        "text": "小王周三不请假，小李周一请假。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 5,
+          "unavailable": [
+            {
+              "employee": "小李",
+              "day": "周一"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 5,
+        "unavailable": [
+          {
+            "employee": "小李",
+            "day": "周一"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 34,
+          "prompt_tokens": 366,
+          "total_tokens": 400,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 238
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 5, \"unavailable\": [{\"employee\": \"小李\", \"day\": \"周一\"}]}"
+      },
+      "record": {
+        "id": "S05",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 3613.6002000421286,
+        "prompt_tokens": 366,
+        "completion_tokens": 34,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "A05",
+        "category": "clarify",
+        "text": "大家每周尽量少上几个班就行。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "没有明确的周班次上限"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 32,
+          "prompt_tokens": 366,
+          "total_tokens": 398,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 238
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"要求含糊，无法确定每周班次上限的具体数值\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "A05",
+        "category": "clarify",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2607.4018999934196,
+        "prompt_tokens": 366,
+        "completion_tokens": 32,
+        "error": "需求需要调整：要求含糊，无法确定每周班次上限的具体数值"
+      }
+    },
+    {
+      "case": {
+        "id": "U05",
+        "category": "unsupported",
+        "text": "新增员工小孙，让他也参加排班。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "当前不支持通过中文更改员工名单"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 368,
+          "total_tokens": 399,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 240
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"涉及新增员工（小孙）的要求暂不支持\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "U05",
+        "category": "unsupported",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2363.5434000752866,
+        "prompt_tokens": 368,
+        "completion_tokens": 31,
+        "error": "需求需要调整：涉及新增员工（小孙）的要求暂不支持"
+      }
+    },
+    {
+      "case": {
+        "id": "S06",
+        "category": "supported",
+        "text": "小张周二到周四每天都请假，每人每周最多3个班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 3,
+          "unavailable": [
+            {
+              "employee": "小张",
+              "day": "周二"
+            },
+            {
+              "employee": "小张",
+              "day": "周三"
+            },
+            {
+              "employee": "小张",
+              "day": "周四"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 3,
+        "unavailable": [
+          {
+            "employee": "小张",
+            "day": "周二"
+          },
+          {
+            "employee": "小张",
+            "day": "周三"
+          },
+          {
+            "employee": "小张",
+            "day": "周四"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 61,
+          "prompt_tokens": 372,
+          "total_tokens": 433,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 244
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 3, \"unavailable\": [{\"employee\": \"小张\", \"day\": \"周二\"}, {\"employee\": \"小张\", \"day\": \"周三\"}, {\"employee\": \"小张\", \"day\": \"周四\"}]}"
+      },
+      "record": {
+        "id": "S06",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2971.491400152445,
+        "prompt_tokens": 372,
+        "completion_tokens": 61,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "A06",
+        "category": "clarify",
+        "text": "小孙周三请假。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "当前员工名单中没有小孙"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 26,
+          "prompt_tokens": 362,
+          "total_tokens": 388,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 234
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"未知员工：小孙\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "A06",
+        "category": "clarify",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 5067.496700212359,
+        "prompt_tokens": 362,
+        "completion_tokens": 26,
+        "error": "需求需要调整：未知员工：小孙"
+      }
+    },
+    {
+      "case": {
+        "id": "U06",
+        "category": "unsupported",
+        "text": "每天早班安排2人，晚班安排1人。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "当前每班固定1人"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 41,
+          "prompt_tokens": 370,
+          "total_tokens": 411,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 242
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"不支持班次人数配置要求（每天早班2人、晚班1人），无法解析\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "U06",
+        "category": "unsupported",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2858.126100152731,
+        "prompt_tokens": 370,
+        "completion_tokens": 41,
+        "error": "需求需要调整：不支持班次人数配置要求（每天早班2人、晚班1人），无法解析"
+      }
+    },
+    {
+      "case": {
+        "id": "S07",
+        "category": "supported",
+        "text": "小王和小李周五都全天请假，每人每周最多上4班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 4,
+          "unavailable": [
+            {
+              "employee": "小王",
+              "day": "周五"
+            },
+            {
+              "employee": "小李",
+              "day": "周五"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 4,
+        "unavailable": [
+          {
+            "employee": "小王",
+            "day": "周五"
+          },
+          {
+            "employee": "小李",
+            "day": "周五"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 46,
+          "prompt_tokens": 372,
+          "total_tokens": 418,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 244
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 4, \"unavailable\": [{\"employee\": \"小王\", \"day\": \"周五\"}, {\"employee\": \"小李\", \"day\": \"周五\"}]}"
+      },
+      "record": {
+        "id": "S07",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 3298.782599857077,
+        "prompt_tokens": 372,
+        "completion_tokens": 46,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "S08",
+        "category": "supported",
+        "text": "小陈周六、周日都全天不能上班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 5,
+          "unavailable": [
+            {
+              "employee": "小陈",
+              "day": "周六"
+            },
+            {
+              "employee": "小陈",
+              "day": "周日"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 5,
+        "unavailable": [
+          {
+            "employee": "小陈",
+            "day": "周六"
+          },
+          {
+            "employee": "小陈",
+            "day": "周日"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 48,
+          "prompt_tokens": 367,
+          "total_tokens": 415,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 239
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 5, \"unavailable\": [{\"employee\": \"小陈\", \"day\": \"周六\"}, {\"employee\": \"小陈\", \"day\": \"周日\"}]}"
+      },
+      "record": {
+        "id": "S08",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2754.5203999616206,
+        "prompt_tokens": 367,
+        "completion_tokens": 48,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "S09",
+        "category": "supported",
+        "text": "没人请假，每人每周最多5班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 5,
+          "unavailable": []
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 5,
+        "unavailable": []
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 366,
+          "total_tokens": 387,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 238
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "S09",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2225.5293999332935,
+        "prompt_tokens": 366,
+        "completion_tokens": 21,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "S10",
+        "category": "supported",
+        "text": "小赵周三请假。再强调一次，小赵周三请假。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 5,
+          "unavailable": [
+            {
+              "employee": "小赵",
+              "day": "周三"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 5,
+        "unavailable": [
+          {
+            "employee": "小赵",
+            "day": "周三"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 35,
+          "prompt_tokens": 371,
+          "total_tokens": 406,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 243
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 5, \"unavailable\": [{\"employee\": \"小赵\", \"day\": \"周三\"}]}"
+      },
+      "record": {
+        "id": "S10",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2407.344799954444,
+        "prompt_tokens": 371,
+        "completion_tokens": 35,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "S11",
+        "category": "supported",
+        "text": "只需要小张周四请假，其余人没有请假要求。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 5,
+          "unavailable": [
+            {
+              "employee": "小张",
+              "day": "周四"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 5,
+        "unavailable": [
+          {
+            "employee": "小张",
+            "day": "周四"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 35,
+          "prompt_tokens": 369,
+          "total_tokens": 404,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 241
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 5, \"unavailable\": [{\"employee\": \"小张\", \"day\": \"周四\"}]}"
+      },
+      "record": {
+        "id": "S11",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2577.7605001349,
+        "prompt_tokens": 369,
+        "completion_tokens": 35,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "S12",
+        "category": "supported",
+        "text": "没人请假，每人每周最多上0个班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 0,
+          "unavailable": []
+        },
+        "note": "解析合法不代表排班可行；可行性由求解器另行检查"
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 0,
+        "unavailable": []
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 21,
+          "prompt_tokens": 368,
+          "total_tokens": 389,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 240
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 0, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "S12",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 1917.11280005984,
+        "prompt_tokens": 368,
+        "completion_tokens": 21,
+        "error": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,247 @@
+{
+  "metadata": {
+    "created_at": "2026-12-11T12:34:06.670002+08:00",
+    "mode": "live",
+    "dataset_version": "parser-dev-v1",
+    "selected": 3,
+    "model_requested": "deepseek-flash",
+    "python": "3.13.5",
+    "openai_sdk": "3.66.0",
+    "source_sha256": {
+      "parse_request.py": "09d673c1ee6c72d8a0ad4f06311dc6cb4c9ab6a1d667453028c98c96ee87a472",
+      "evaluate_parser.py": "0842432c89c92c400de1f411bbb558e7a823fe991063ffd7e5c61ab5f3b9126e",
+      "eval_data/parser_cases.json": "b07a011c428bf338a7ecedc01eb9d606b1b74d46997df92ad02e3897513d9368"
+    }
+  },
+  "base_config": {
+    "employees": [
+      "小王",
+      "小李",
+      "小张",
+      "小刘",
+      "小陈",
+      "小赵"
+    ],
+    "days": [
+      "周一",
+      "周二",
+      "周三",
+      "周四",
+      "周五",
+      "周六",
+      "周日"
+    ],
+    "shifts": [
+      "早班",
+      "晚班"
+    ],
+    "max_weekly_shifts": 5,
+    "unavailable": [
+      {
+        "employee": "小王",
+        "day": "周三"
+      },
+      {
+        "employee": "小李",
+        "day": "周一"
+      }
+    ]
+  },
+  "summary": {
+    "selected": 3,
+    "attempted": 3,
+    "scored": 3,
+    "correct": 3,
+    "categories": {
+      "supported": {
+        "scored": 1,
+        "correct": 1
+      },
+      "clarify": {
+        "scored": 1,
+        "correct": 1
+      },
+      "unsupported": {
+        "scored": 1,
+        "correct": 1
+      }
+    }
+  },
+  "details": [
+    {
+      "case": {
+        "id": "S01",
+        "category": "supported",
+        "text": "小王周三请假，小李周一请假，每人每周最多上4个班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 4,
+          "unavailable": [
+            {
+              "employee": "小王",
+              "day": "周三"
+            },
+            {
+              "employee": "小李",
+              "day": "周一"
+            }
+          ]
+        }
+      },
+      "predicted_config": {
+        "employees": [
+          "小王",
+          "小李",
+          "小张",
+          "小刘",
+          "小陈",
+          "小赵"
+        ],
+        "days": [
+          "周一",
+          "周二",
+          "周三",
+          "周四",
+          "周五",
+          "周六",
+          "周日"
+        ],
+        "shifts": [
+          "早班",
+          "晚班"
+        ],
+        "max_weekly_shifts": 4,
+        "unavailable": [
+          {
+            "employee": "小王",
+            "day": "周三"
+          },
+          {
+            "employee": "小李",
+            "day": "周一"
+          }
+        ]
+      },
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 46,
+          "prompt_tokens": 373,
+          "total_tokens": 419,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 245
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": null, \"max_weekly_shifts\": 4, \"unavailable\": [{\"employee\": \"小王\", \"day\": \"周三\"}, {\"employee\": \"小李\", \"day\": \"周一\"}]}"
+      },
+      "record": {
+        "id": "S01",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "accept",
+        "correct": true,
+        "elapsed_ms": 2600.6947001442313,
+        "prompt_tokens": 373,
+        "completion_tokens": 46,
+        "error": ""
+      }
+    },
+    {
+      "case": {
+        "id": "A01",
+        "category": "clarify",
+        "text": "小王那天请假。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "没有说明是哪一天"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 33,
+          "prompt_tokens": 361,
+          "total_tokens": 394,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 233
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"未指明具体日期，无法确定“那天”是哪一天\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "A01",
+        "category": "clarify",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 6748.478399822488,
+        "prompt_tokens": 361,
+        "completion_tokens": 33,
+        "error": "需求需要调整：未指明具体日期，无法确定“那天”是哪一天"
+      }
+    },
+    {
+      "case": {
+        "id": "U01",
+        "category": "unsupported",
+        "text": "小王周三上午请假，下午可以上班。",
+        "expected": {
+          "decision": "reject"
+        },
+        "reason": "只支持全天请假"
+      },
+      "predicted_config": null,
+      "trace": {
+        "model_requested": "deepseek-flash",
+        "model_returned": "deepseek-flash",
+        "usage": {
+          "completion_tokens": 53,
+          "prompt_tokens": 366,
+          "total_tokens": 419,
+          "completion_tokens_details": null,
+          "prompt_tokens_details": {
+            "audio_tokens": null,
+            "cache_write_tokens": null,
+            "cached_tokens": 128,
+            "image_tokens": null,
+            "text_tokens": null
+          },
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 238
+        },
+        "finish_reason": "stop",
+        "content": "{\"error\": \"无法解析：'小王周三上午请假，下午可以上班'属于半天请假，而系统仅支持全天不能上班，无法将半天请假扩大为全天\", \"max_weekly_shifts\": 5, \"unavailable\": []}"
+      },
+      "record": {
+        "id": "U01",
+        "category": "unsupported",
+        "expected": "reject",
+        "outcome": "reject",
+        "correct": true,
+        "elapsed_ms": 2743.995999917388,
+        "prompt_tokens": 366,
+        "completion_tokens": 53,
+        "error": "需求需要调整：无法解析：'小王周三上午请假，下午可以上班'属于半天请假，而系统仅支持全天不能上班，无法将半天请假扩大为全天"
+      }
+    }
+  ]
+}

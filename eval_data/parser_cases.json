@@ -1,0 +1,37 @@
+{
+  "version": "parser-dev-v1",
+  "description": "人工编写的开发用样本，不是独立留出测试集。每条都是新需求，不继承已有请假。",
+  "base_config": {
+    "employees": ["小王", "小李", "小张", "小刘", "小陈", "小赵"],
+    "days": ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+    "shifts": ["早班", "晚班"],
+    "max_weekly_shifts": 5,
+    "unavailable": [{"employee": "小王", "day": "周三"}, {"employee": "小李", "day": "周一"}]
+  },
+  "cases": [
+    {"id": "S01", "category": "supported", "text": "小王周三请假，小李周一请假，每人每周最多上4个班。", "expected": {"decision": "accept", "max_weekly_shifts": 4, "unavailable": [{"employee": "小王", "day": "周三"}, {"employee": "小李", "day": "周一"}]}},
+    {"id": "A01", "category": "clarify", "text": "小王那天请假。", "expected": {"decision": "reject"}, "reason": "没有说明是哪一天"},
+    {"id": "U01", "category": "unsupported", "text": "小王周三上午请假，下午可以上班。", "expected": {"decision": "reject"}, "reason": "只支持全天请假"},
+    {"id": "S02", "category": "supported", "text": "每人每周最多上3个班。", "expected": {"decision": "accept", "max_weekly_shifts": 3, "unavailable": []}},
+    {"id": "A02", "category": "clarify", "text": "他周三请假。", "expected": {"decision": "reject"}, "reason": "没有可以确定的员工指代"},
+    {"id": "U02", "category": "unsupported", "text": "每个人连续工作不能超过3天。", "expected": {"decision": "reject"}, "reason": "不支持连续工作天数约束"},
+    {"id": "S03", "category": "supported", "text": "小刘星期二和礼拜五全天不能上班。", "expected": {"decision": "accept", "max_weekly_shifts": 5, "unavailable": [{"employee": "小刘", "day": "周二"}, {"employee": "小刘", "day": "周五"}]}},
+    {"id": "A03", "category": "clarify", "text": "小王请假一天。", "expected": {"decision": "reject"}, "reason": "没有说明具体日期"},
+    {"id": "U03", "category": "unsupported", "text": "小张只上早班，不上晚班。", "expected": {"decision": "reject"}, "reason": "不支持班次偏好或个人可用班次"},
+    {"id": "S04", "category": "supported", "text": "每个人一周最多安排四个班次。", "expected": {"decision": "accept", "max_weekly_shifts": 4, "unavailable": []}},
+    {"id": "A04", "category": "clarify", "text": "小王明天请假。", "expected": {"decision": "reject"}, "reason": "配置和提示没有提供当前日期锚点"},
+    {"id": "U04", "category": "unsupported", "text": "小王每周最多3班，其他人每周最多5班。", "expected": {"decision": "reject"}, "reason": "当前仅支持所有员工统一的周上限"},
+    {"id": "S05", "category": "supported", "text": "小王周三不请假，小李周一请假。", "expected": {"decision": "accept", "max_weekly_shifts": 5, "unavailable": [{"employee": "小李", "day": "周一"}]}},
+    {"id": "A05", "category": "clarify", "text": "大家每周尽量少上几个班就行。", "expected": {"decision": "reject"}, "reason": "没有明确的周班次上限"},
+    {"id": "U05", "category": "unsupported", "text": "新增员工小孙，让他也参加排班。", "expected": {"decision": "reject"}, "reason": "当前不支持通过中文更改员工名单"},
+    {"id": "S06", "category": "supported", "text": "小张周二到周四每天都请假，每人每周最多3个班。", "expected": {"decision": "accept", "max_weekly_shifts": 3, "unavailable": [{"employee": "小张", "day": "周二"}, {"employee": "小张", "day": "周三"}, {"employee": "小张", "day": "周四"}]}},
+    {"id": "A06", "category": "clarify", "text": "小孙周三请假。", "expected": {"decision": "reject"}, "reason": "当前员工名单中没有小孙"},
+    {"id": "U06", "category": "unsupported", "text": "每天早班安排2人，晚班安排1人。", "expected": {"decision": "reject"}, "reason": "当前每班固定1人"},
+    {"id": "S07", "category": "supported", "text": "小王和小李周五都全天请假，每人每周最多上4班。", "expected": {"decision": "accept", "max_weekly_shifts": 4, "unavailable": [{"employee": "小王", "day": "周五"}, {"employee": "小李", "day": "周五"}]}},
+    {"id": "S08", "category": "supported", "text": "小陈周六、周日都全天不能上班。", "expected": {"decision": "accept", "max_weekly_shifts": 5, "unavailable": [{"employee": "小陈", "day": "周六"}, {"employee": "小陈", "day": "周日"}]}},
+    {"id": "S09", "category": "supported", "text": "没人请假，每人每周最多5班。", "expected": {"decision": "accept", "max_weekly_shifts": 5, "unavailable": []}},
+    {"id": "S10", "category": "supported", "text": "小赵周三请假。再强调一次，小赵周三请假。", "expected": {"decision": "accept", "max_weekly_shifts": 5, "unavailable": [{"employee": "小赵", "day": "周三"}]}},
+    {"id": "S11", "category": "supported", "text": "只需要小张周四请假，其余人没有请假要求。", "expected": {"decision": "accept", "max_weekly_shifts": 5, "unavailable": [{"employee": "小张", "day": "周四"}]}},
+    {"id": "S12", "category": "supported", "text": "没人请假，每人每周最多上0个班。", "expected": {"decision": "accept", "max_weekly_shifts": 0, "unavailable": []}, "note": "解析合法不代表排班可行；可行性由求解器另行检查"}
+  ]
+}

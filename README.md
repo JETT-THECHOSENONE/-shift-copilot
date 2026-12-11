@@ -55,7 +55,7 @@
 
 ```powershell
 .\.venv\Scripts\python.exe test_validator.py
-.\.venv\Scripts\python.exe -m unittest -v test_workflow test_reschedule test_benchmark test_expanded
+.\.venv\Scripts\python.exe -m unittest -v test_workflow test_reschedule test_benchmark test_expanded test_parser_eval
 ```
 
 网页测试使用模拟模型回复，不访问模型 API。覆盖核对后求解、输入变更清除旧结果、
@@ -133,6 +133,34 @@
 
 同一原排班下的多个请假场景相关，这些仍是小型合成实验，不等同于独立真实业务样本。
 更强对照有助于区分“对照未考虑改动造成的大量换人”与“稳定性、均衡性目标顺序带来的真实取舍”。
+
+## 中文需求解析评测
+
+人工开发集位于 `eval_data/parser_cases.json`，共 24 条：可处理需求 12 条、需澄清或未知信息 6 条、
+当前未支持需求 6 条。每条包含标准答案或应拒绝的原因。前三条分别覆盖这三类，便于先验证流程。
+
+默认命令只检查测试集，不读取密钥、不调用模型，也不生成真实准确率：
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_parser.py
+```
+
+准备好后显式开启试测，最多调用 3 次模型并按 API 用量计费：
+
+```powershell
+.\.venv\Scripts\python.exe evaluate_parser.py --live --limit 3
+```
+
+完成试测后，可将 `--limit` 改为 `24` 评测完整开发集。每条最多调用一次，关闭自动重试；
+鉴权、余额、连接和本地配置异常会停止后续调用。每完成一条都会保存记录，中断时保留已完成部分。
+结果放在 `parser_eval_results` 中按时间命名的子目录，包含汇总、CSV 和原始模型回复、用量、标准答案与源码指纹。
+
+接受项严格比较周上限、请假集合及不应变化的员工/日期/班次；请假顺序和重复项不影响语义。
+拒绝项仅在模型明确给出非空业务拒绝时计正确，错误 JSON 或接口错误不会被当成正确拒绝。
+目前不自动评价拒绝理由是否充分。解析结果是否有可行排班，是另一项任务，不在此处评分。
+
+三条试测只验证流程，不能代表完整开发集准确率。这是公开开发集，不是独立留出集；
+若参考错误样本修改提示词，应另建留出集验证。离线测试里的模拟结果不代表真实模型性能。
 
 ## 后续计划
 - [x] 实现基础排班模型

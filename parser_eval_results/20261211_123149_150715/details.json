@@ -1,0 +1,106 @@
+{
+  "metadata": {
+    "created_at": "2026-12-11T12:31:49.150715+08:00",
+    "mode": "live",
+    "dataset_version": "parser-dev-v1",
+    "selected": 3,
+    "model_requested": "deepseek-flash",
+    "python": "3.13.5",
+    "openai_sdk": "3.66.0",
+    "source_sha256": {
+      "parse_request.py": "09d673c1ee6c72d8a0ad4f06311dc6cb4c9ab6a1d667453028c98c96ee87a472",
+      "evaluate_parser.py": "957e1e486930f0c994ec4d9b3d90967fb76dbf461a541a651f56561095f9e2df",
+      "eval_data/parser_cases.json": "b07a011c428bf338a7ecedc01eb9d606b1b74d46997df92ad02e3897513d9368"
+    }
+  },
+  "base_config": {
+    "employees": [
+      "小王",
+      "小李",
+      "小张",
+      "小刘",
+      "小陈",
+      "小赵"
+    ],
+    "days": [
+      "周一",
+      "周二",
+      "周三",
+      "周四",
+      "周五",
+      "周六",
+      "周日"
+    ],
+    "shifts": [
+      "早班",
+      "晚班"
+    ],
+    "max_weekly_shifts": 5,
+    "unavailable": [
+      {
+        "employee": "小王",
+        "day": "周三"
+      },
+      {
+        "employee": "小李",
+        "day": "周一"
+      }
+    ]
+  },
+  "summary": {
+    "selected": 3,
+    "attempted": 1,
+    "scored": 0,
+    "correct": 0,
+    "categories": {
+      "supported": {
+        "scored": 0,
+        "correct": 0
+      },
+      "clarify": {
+        "scored": 0,
+        "correct": 0
+      },
+      "unsupported": {
+        "scored": 0,
+        "correct": 0
+      }
+    }
+  },
+  "details": [
+    {
+      "case": {
+        "id": "S01",
+        "category": "supported",
+        "text": "小王周三请假，小李周一请假，每人每周最多上4个班。",
+        "expected": {
+          "decision": "accept",
+          "max_weekly_shifts": 4,
+          "unavailable": [
+            {
+              "employee": "小王",
+              "day": "周三"
+            },
+            {
+              "employee": "小李",
+              "day": "周一"
+            }
+          ]
+        }
+      },
+      "predicted_config": null,
+      "trace": {},
+      "record": {
+        "id": "S01",
+        "category": "supported",
+        "expected": "accept",
+        "outcome": "api_error",
+        "correct": false,
+        "elapsed_ms": 1253.0547000933439,
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "error": "HTTP 状态码：503"
+      }
+    }
+  ]
+}

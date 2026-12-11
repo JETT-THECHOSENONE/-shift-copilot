@@ -8,6 +8,15 @@ from openai import OpenAI, APIStatusError, APIConnectionError
 from scheduler import validate_config
 
 ROOT = Path(__file__).resolve().parent
+MODEL = "deepseek-flash"
+
+
+class RequirementRejected(ValueError):
+    """模型明确表示需求含糊或不属于当前支持范围。"""
+
+
+class ParserSetupError(ValueError):
+    """本地调用配置不完整，不属于需求识别结果。"""
 
 
 def build_config(base, data):
@@ -17,7 +26,9 @@ def build_config(base, data):
     if not isinstance(data, dict) or set(data) != fields:
         raise ValueError("模型返回的字段不符合要求。")
     if data["error"] is not None:
-        raise ValueError(f"需求需要调整：{data['error']}")
+        if not isinstance(data["error"], str) or not data["error"].strip():
+            raise ValueError("模型返回的 error 必须为 null 或非空文字。")
+        raise RequirementRejected(f"需求需要调整：{data['error']}")
 
     limit = data["max_weekly_shifts"]
     if type(limit) is not int or limit < 0:
@@ -38,7 +49,7 @@ def build_config(base, data):
     return config
 
 
-def parse_requirements(request, base):
+def parse_requirements(request, base, *, trace=None):
     """解析一份新需求并返回配置；不覆盖文件，供命令行和网页复用。"""
     validate_config(base)
     request = request.strip()
@@ -47,7 +58,7 @@ def parse_requirements(request, base):
     load_dotenv(ROOT / ".env", encoding="utf-8-sig")
     api_key = os.getenv("DEEPSEEK_API_KEY")
     if not api_key:
-        raise ValueError("没有读到密钥，请检查 .env 文件。")
+        raise ParserSetupError("没有读到密钥，请检查 .env 文件。")
 
     defaults = base.copy()
     defaults["unavailable"] = []
@@ -76,7 +87,7 @@ def parse_requirements(request, base):
         max_retries=0,
     )
     response = client.chat.completions.create(
-        model="deepseek-flash",
+        model=MODEL,
         messages=[
             {"role": "system", "content": prompt},
             {"role": "user", "content": request},
@@ -85,7 +96,15 @@ def parse_requirements(request, base):
         max_tokens=1024,
         extra_body={"thinking": {"type": "disabled"}},
     )
+    if trace is not None:
+        trace.update(
+            model_requested=MODEL,
+            model_returned=response.model,
+            usage=response.usage.model_dump() if response.usage is not None else None,
+        )
     choice = response.choices[0]
+    if trace is not None:
+        trace.update(finish_reason=choice.finish_reason, content=choice.message.content)
     if choice.finish_reason != "stop":
         raise ValueError("模型回复未正常完成，本次结果未保存。")
     content = choice.message.content

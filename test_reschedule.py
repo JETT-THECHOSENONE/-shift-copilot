@@ -18,6 +18,23 @@ def tiny_config():
 
 
 class RescheduleTests(unittest.TestCase):
+    def test_balance_priority_then_minimal_changes(self):
+        config = tiny_config()
+        config["employees"] = ["小王", "小李"]
+        config["days"] = ["周一", "周二"]
+        config["max_weekly_shifts"] = 2
+        previous = [("小王", "周一", "早班"), ("小王", "周二", "早班")]
+        result = solve_schedule(config, previous, replan_priority="balance", random_seed=7)
+        self.assertEqual((result["spread"], result["change_count"]), (0, 1))
+        self.assertEqual(result["status"], "OPTIMAL")
+
+    def test_invalid_priority_or_time_limit(self):
+        with self.assertRaisesRegex(ValueError, "优先级"):
+            solve_schedule(tiny_config(), replan_priority="unknown")
+        for limit in (0, -1, float("nan"), float("inf"), True):
+            with self.subTest(limit=limit), self.assertRaisesRegex(ValueError, "时间上限"):
+                solve_schedule(tiny_config(), time_limit_seconds=limit)
+
     def test_preserve_valid_schedule_before_improving_balance(self):
         config = tiny_config()
         config["employees"] = ["小王", "小李"]

@@ -37,13 +37,14 @@ def measure_result(config, previous, result):
     return changed, max(counts) - min(counts)
 
 
-def summarize(rows):
+def summarize(rows, methods=None):
+    methods = METHODS if methods is None else methods
     paired = {
         row["case_id"] for row in rows
-        if all(any(other["case_id"] == row["case_id"] and other["method"] == method and other["status"] in SUCCESS for other in rows) for method in METHODS)
+        if all(any(other["case_id"] == row["case_id"] and other["method"] == method and other["status"] in SUCCESS for other in rows) for method in methods)
     }
     summary = {"paired_cases": len(paired), "methods": {}}
-    for method in METHODS:
+    for method in methods:
         attempts = [row for row in rows if row["method"] == method]
         valid = [row for row in attempts if row["case_id"] in paired and row["status"] in SUCCESS]
         summary["methods"][method] = {

@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 from pathlib import Path
 
 from ortools.sat.python import cp_model
@@ -32,9 +33,13 @@ def validate_config(config):
             raise ValueError("请假记录中的员工或日期不存在。")
 
 
-def solve_schedule(config, previous_assignments=None, *, random_seed=None):
-    """生成排班；提供原排班时，先最小化改动，再均衡总班次数。"""
+def solve_schedule(config, previous_assignments=None, *, random_seed=None, replan_priority="changes", time_limit_seconds=10):
+    """生成排班；提供原排班时，按指定顺序优化改动数和班次数差距。"""
     validate_config(config)
+    if replan_priority not in ("changes", "balance"):
+        raise ValueError("重排优先级必须是 changes 或 balance。")
+    if type(time_limit_seconds) not in (int, float) or not math.isfinite(time_limit_seconds) or time_limit_seconds <= 0:
+        raise ValueError("求解时间上限必须是正的有限数值。")
     employees, days, shifts = config["employees"], config["days"], config["shifts"]
     weekly_limit = config["max_weekly_shifts"]
     unavailable = {(item["employee"], item["day"]) for item in config["unavailable"]}
@@ -94,11 +99,15 @@ def solve_schedule(config, previous_assignments=None, *, random_seed=None):
             1 - x[employees.index(name), days.index(day), shifts.index(shift)]
             for (day, shift), name in previous_lookup.items()
         ))
-        # 差距最多为排班天数；这个权重保证先最少改动，再最小差距。
-        model.minimize((len(days) + 1) * change_count + most - least)
+        if replan_priority == "changes":
+            # 差距最多为排班天数，保证先最少改动，再最小差距。
+            model.minimize((len(days) + 1) * change_count + most - least)
+        else:
+            # 改动最多为总班次数，保证先最小差距，再最少改动。
+            model.minimize((len(days) * len(shifts) + 1) * (most - least) + change_count)
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 10
+    solver.parameters.max_time_in_seconds = time_limit_seconds
     if random_seed is not None:
         if type(random_seed) is not int or not 0 <= random_seed < 2**31:
             raise ValueError("实验随机种子必须是 0 到 2147483647 之间的整数。")

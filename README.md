@@ -55,7 +55,7 @@
 
 ```powershell
 .\.venv\Scripts\python.exe test_validator.py
-.\.venv\Scripts\python.exe -m unittest -v test_workflow test_reschedule test_benchmark
+.\.venv\Scripts\python.exe -m unittest -v test_workflow test_reschedule test_benchmark test_expanded
 ```
 
 网页测试使用模拟模型回复，不访问模型 API。覆盖核对后求解、输入变更清除旧结果、
@@ -107,10 +107,37 @@
 当前是同一小型原排班上的合成场景演示。直接重排未对同等均衡方案进一步最小化改动，
 因此数据不能作为通用性能优势或新算法创新性的证明；还需要更多基础排班、规模和更强基线的验证。
 
+## 多基础排班与更强对照
+
+```powershell
+.\.venv\Scripts\python.exe benchmark_expanded.py
+```
+
+默认比较 6 人/每天 2 班、10 人/每天 3 班、16 人/每天 4 班三种规模，均安排 7 天。
+每种规模生成 3 份已有请假条件不同的基础配置，每份原排班抽取 3 个单人全天临时请假场景，
+共 9 份原排班、27 个场景，比较三种目标：
+
+1. 直接重排：只优化总班次数均衡。
+2. 更强对照：先均衡，再在同等均衡方案中最少改动。
+3. 稳定性优先：先最少改动，再均衡。
+
+`solve_schedule` 的 `replan_priority="balance"` 使用
+`(总班次数 + 1) × 班次数差距 + 改动数`，保证均衡优先；默认的 `"changes"` 保持稳定性优先。
+网页仍使用稳定性优先策略。实验通过 `random_seed` 固定单线程和种子，
+通过 `time_limit_seconds` 统一求解预算，正常网页默认预算仍为 10 秒。
+
+扩展实验默认每次求解最多 2 秒。可用 `--bases 2 --cases 3 --seed 7 --time-limit 2`
+调整原排班数量、每份场景数量、种子和预算。完整实验设置、分规模表和限制说明见
+[扩展实验汇总](benchmark_results/expanded/summary.md)，逐次数据和完整排班放在同目录的 CSV 与 JSON 中。
+输出单独保存在 `benchmark_results/expanded`，前一轮报告保留。
+
+同一原排班下的多个请假场景相关，这些仍是小型合成实验，不等同于独立真实业务样本。
+更强对照有助于区分“对照未考虑改动造成的大量换人”与“稳定性、均衡性目标顺序带来的真实取舍”。
+
 ## 后续计划
 - [x] 实现基础排班模型
 - [x] 实现排班结果检查
 - [x] 接入自然语言需求解析
 - [x] 制作交互界面
 - [x] 实现临时请假后的最小改动重排
-- [ ] 完成实验与项目演示（已完成 10 个合成场景的初步对比，待扩大验证）
+- [ ] 完成实验与项目演示（已完成两轮小型合成实验与本地演示，真实业务数据验证待补充）
